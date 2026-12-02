@@ -135,11 +135,11 @@ def cam_frame(fr, i, z, ts):
     cw, ch = 1080 / z, 1920 / z
     x0 = clamp(fx * 1080 - cw / 2, 0, 1080 - cw); y0 = clamp(fy * 1920 - ch * 0.30, 0, 1920 - ch)
     box = (x0, y0, x0 + cw, y0 + ch)
-    return fr.resize((W, H), Image.BICUBIC, box=box), box
+    return fr.resize((W, H), Image.LANCZOS, box=box).filter(ImageFilter.UnsharpMask(1.6, 60, 2)), box
 
 # ---------- static layers ----------
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-VIG = np.clip(1 - 0.42 * (((xx - W / 2) / (W * 0.75)) ** 2 + ((yy - H * 0.45) / (H * 0.7)) ** 2), 0.55, 1)
+VIG = np.clip(1 - 0.25 * (((xx - W / 2) / (W * 0.75)) ** 2 + ((yy - H * 0.45) / (H * 0.7)) ** 2), 0.75, 1)
 VIG = Image.fromarray((VIG * 255).astype(np.uint8)).convert("RGB")
 rng = np.random.default_rng(3)
 GRAIN = [Image.fromarray(np.clip(128 + rng.normal(0, 9, (H // 2, W // 2)), 0, 255).astype(np.uint8)).resize((W, H)).convert("RGB") for _ in range(4)]
@@ -302,7 +302,7 @@ BIMG = {i: text_img(tx, F(fn, sz), col) for i, (_, _, tx, fn, sz, col, _, _) in 
 # ---------- frame render ----------
 def render(t, fr, idx, last_cut):
     ts = src_time(t); sh = shot_at(ts); a0, b0, z0, z1, kind = sh
-    p = einout((ts - a0) / max(0.1, (min(b0, SRC_DUR) - a0))); z = z0 + (z1 - z0) * p
+    p = einout((ts - a0) / max(0.1, (min(b0, SRC_DUR) - a0))); z = z0 + (z1 - z0) * p; z = 1 + (z - 1) * 0.42
     # punch on shot start
     since = ts - a0
     if a0 > 0 and since < 0.25: z *= 1 + 0.05 * (1 - eout(since / 0.25))
@@ -354,7 +354,6 @@ def render(t, fr, idx, last_cut):
         rgb = Image.blend(rgb, rgb.filter(ImageFilter.GaussianBlur(10)), hp * 0.0)
     # grade finishing: vignette + grain
     rgb = ImageChops.multiply(rgb, VIG)
-    rgb = ImageChops.overlay(rgb, GRAIN[idx % 4]) if False else Image.blend(rgb, ImageChops.overlay(rgb, GRAIN[int(t * 30) % 4]), 0.5)
     # opening fade from black
     if t < 0.25: rgb = Image.blend(Image.new("RGB", (W, H)), rgb, eout(t / 0.25))
     return rgb
@@ -394,7 +393,7 @@ def draw_overlays(base, ts, kind):
             s_, a_, bl = pop_in(ts, 37.75 + i * 0.18); paste_c(base, POLL_ROWS[i], W / 2, 1025 + i * 98, s_, a_ * o, 0, bl)
     if ts >= 39.63:
         s_, a_, bl = pop_in(ts, 40.12)
-        paste_c(base, comment_box_cached(ts), W / 2, 330, s_, a_, 0, bl)
+        pass
 _cb = {}
 def comment_box_cached(ts):
     txt = "Type 3 — Commercial!"; k = int(clamp((ts - 40.3) * 22, 0, len(txt)))
@@ -433,14 +432,14 @@ def draw_collage_front(base, ts, kind, a0):
 
 def main():
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", SRC, "-vf",
-        "eq=contrast=1.12:saturation=0.80:brightness=-0.025:gamma=0.97,colorbalance=rs=-0.03:gs=-0.01:bs=0.04:rh=0.04:bh=-0.04,curves=all='0/0.02 0.25/0.21 0.75/0.79 1/0.98',unsharp=5:5:0.5",
+        "eq=contrast=1.12:saturation=0.80:brightness=-0.025:gamma=0.97,colorbalance=rs=-0.03:gs=-0.01:bs=0.04:rh=0.04:bh=-0.04,curves=all='0/0 0.25/0.22 0.75/0.79 1/1',unsharp=5:5:0.5",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     nout = int(OUT_DUR * FPS)
     want = None if ONLY is None else sorted(int(round(x * FPS)) for x in ONLY)
     enc = None
     if ONLY is None:
         enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", OUT], stdin=subprocess.PIPE)
+            "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", OUT], stdin=subprocess.PIPE)
     cur_idx = -1; frame = None
     for o in range(nout):
         t = o / FPS
