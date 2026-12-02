@@ -53,7 +53,7 @@ scripts = [
  ("Digital marketing ke 4 hisse",
   "Aap roz Instagram chalate ho. Par iske peeche ka kaam kya hai, jaante ho?",
   "Isi kaam ko digital marketing kehte hain, aur ye 4 hisson mein hota hai. Ek, SEO: Google par upar aana. Do, paid ads: paise dekar ad dikhana. Teen, social media marketing: Instagram aur Facebook par brand banana. Chaar, content marketing: kaam ke videos se bharosa banana.",
-  "Ye skill college ke saath bhi seekh sakte ho. Save kar lo.",
+  "Business ko inka mix chahiye, aur aapko ye sab skills aani chahiye. Save kar lo.",
   "4 card, har ek par ek icon. Peeche college campus ya hostel ka shot.",
   "Aap abhi kaunse year mein ho? Comment karo."),
  ("SEO ke 3 hisse",
