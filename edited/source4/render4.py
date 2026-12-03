@@ -26,7 +26,7 @@ def mask_img(i):
 
 CW0, CH0 = 760, 1350
 CMASK = rrect(CW0, CH0, 30, (255, 255, 255, 255)).split()[3]
-CCX, CCY = W / 2, 1010
+CCX, CCY = W / 2, 905
 
 # ---------- fonts / text helpers ----------
 def fit_text(txt, col, maxw=740, size=300, font="blacki"):
@@ -179,7 +179,7 @@ OPTS = [chip(t, INK, (255, 255, 255), 34, dot_icon(c)) for t, c in [("Captions",
 
 BEHIND = [(0.25, 2.85, "ChatGPT", GK, 0.20), (5.2, 7.15, "PROMPT", GK, 0.20),
           (7.25, 8.80, "4 CHEEZEIN", GK, 0.20), 
-          (24.45, 26.9, "SKILL", GK, 0.20), (30.35, 99, "COMMENT", GK, 0.20)]
+          (24.45, 25.35, "SKILL", GK, 0.20)]
 BIMG = [fit_text(b[2], b[3], 730, 300) for b in BEHIND]
 
 # ---------- captions ----------
@@ -249,7 +249,7 @@ def render(t, fr, idx):
     arr = np.asarray(sm).astype(np.float32) * 0.32 + np.array([6, 34, 14]) * 0.68
     out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
     # banner
-    ba = eout(prog(t, 0.3, 0.5)); paste_c(out, BANNER, W / 2, 180 - (1 - ba) * 30, 1, ba)
+    ba = eout(prog(t, 0.3, 0.5)); paste_c(out, BANNER, W / 2, 1745 + (1 - ba) * 30, 1, ba)
     # ---- build card content ----
     z = zoom_at(ts); i = min(idx, NF - 1); fx = FXS[i]
     ww, wh = 1080 / z, 1920 / z
@@ -273,7 +273,7 @@ def render(t, fr, idx):
             o2 = 1 - prog(ts, 4.9, 0.15); a = eback(prog(ts, 3.05, 0.4)); paste_c(card, GENERIC, CW0 / 2, 250, a, o2, -3)
             sa = prog(ts, 3.95, 0.25)
             if sa > 0: paste_c(card, ST_GEN, CW0 / 2 + 150, 360, 1.6 - 0.6 * eout(sa), min(1, sa * 2) * o2, -12)
-    if 5.1 <= ts < 7.2:
+    if False:
         p = eout(prog(ts, 5.15, 1.1)); o = 1 - prog(ts, 7.0, 0.2)
         if p > 0.01:
             L = Image.new("RGBA", (CW0, CH0)); d = ImageDraw.Draw(L); pts = neon_path(p, CW0, CH0)
@@ -283,17 +283,17 @@ def render(t, fr, idx):
                 card.alpha_composite(L)
     if 8.8 <= ts < 11.1:
         o = 1 - prog(ts, 10.95, 0.15)
-        pos = [(185, 470, 5), (CW0 - 185, 560, -5), (185, 760, -4), (CW0 - 185, 850, 4)]
+        pos = [(195, 120, 3), (CW0 - 195, 130, -3), (195, 290, -3), (CW0 - 195, 300, 3)]
         for k, st in enumerate([8.86, 9.43, 9.89, 10.61]):
             a = eback(prog(ts, st, 0.35), 2.0); x, y, r = pos[k]
-            paste_c(card, PTILES[k], x, y + math.sin(ts * 3 + k) * 5, a * 0.82, min(1, a * 2) * o, r)
+            paste_c(card, PTILES[k], x, y + math.sin(ts * 3 + k) * 4, a * 0.74, min(1, a * 2) * o, r)
     if 21.6 <= ts < 24.45:
         o = 1 - prog(ts, 24.3, 0.15)
         a = eback(prog(ts, 21.7, 0.35)); paste_c(card, CH_CLEAR, 230, 190, a, o, 4)
         a = eback(prog(ts, 23.1, 0.35)); paste_c(card, ARROW, CW0 / 2, 270, a, o)
         a = eback(prog(ts, 23.35, 0.35), 2.2); paste_c(card, CH_REL, CW0 - 230, 350, a, o, -4)
     if 25.3 <= ts < 27.1:
-        o = 1 - prog(ts, 26.95, 0.15); a = eback(prog(ts, 25.4, 0.45)); paste_c(card, SKILL, CW0 / 2, 860, a * 0.95, o, -3)
+        o = 1 - prog(ts, 26.95, 0.15); a = eback(prog(ts, 25.4, 0.45)); paste_c(card, SKILL, CW0 / 2, 230, a * 0.95, o, -3)
     if 28.15 <= ts:
         pos = [(160, 560, 6), (CW0 - 170, 600, -5), (170, 790, -4), (CW0 - 160, 830, 5)]
         o = 1 - prog(ts, 30.3, 0.2)
