@@ -415,15 +415,17 @@ def zoom_for(t):
             if t - s < 0.2 and s > 0: z += 0.06 * (1 - eout((t - s) / 0.2))   # cut punch
             return z, c
     return 1.0, (540, 960)
+from wm import unwm
 def treat(fr, t):
-    z, (cx, cy) = zoom_for(t)
+    fr = unwm(fr)
+    z, (cx, cy) = 1.0, (540, 960)
     im = Image.fromarray(fr)
     if z > 1.001:
         w, h = W / z, H / z; x0 = min(max(0, cx - w / 2), W - w); y0 = min(max(0, cy - h / 2), H - h)
         im = im.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + w, y0 + h))
     a = np.asarray(im).astype(np.float32)
-    a = (a - 128) * 1.07 + 128; a[..., 0] *= 1.02; a[..., 2] *= 0.97
-    l = a.mean(-1, keepdims=True); a = l + (a - l) * 1.08
+    a = (a - 128) * 1.03 + 128; a[..., 0] *= 1.01; a[..., 2] *= 0.985
+    l = a.mean(-1, keepdims=True); a = l + (a - l) * 1.04
     return np.clip(a, 0, 255).astype(np.uint8)
 
 def render(fr, t, fi):
@@ -449,7 +451,7 @@ def render(fr, t, fi):
     return np.ascontiguousarray(arr)
 
 def frames(a, b):
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{a / FPS:.4f}", "-i", SRC, "-frames:v", str(b - a), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{a / FPS:.4f}", "-i", SRC, "-frames:v", str(b - a), "-vf", "hqdn3d=1:1:3:3", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     for i in range(b - a):
         buf = p.stdout.read(W * H * 3)
         if len(buf) < W * H * 3: break
@@ -457,7 +459,7 @@ def frames(a, b):
 def main():
     out = sys.argv[1]; a, b = int(sys.argv[2]), int(sys.argv[3])
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                          "-c:v", "libx264", "-preset", "medium", "-crf", "12", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+                          "-c:v", "libx264", "-preset", "medium", "-crf", "9", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
     last = None
     for fi, fr in frames(a, b):
         last = fr; p.stdin.write(render(fr, fi / FPS, fi).tobytes())
