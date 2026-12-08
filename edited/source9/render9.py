@@ -147,7 +147,48 @@ def H5(base, t, t0):
         y = [700, 900, 1150][i]; paste_c(base, KLI[i], 540, y, 1.3 - 0.3 * eout(p), min(1, p * 3), 0, (1 - p) * 10)
     sparkles(base, t, max(0.25, q))
 
-BROLL = [(0.0, 3.25, H1), (3.28, 7.8, H2), (9.98, 14.15, H3), (14.19, 16.12, H4), (17.42, 19.1, H5)]
+BROLL = [(3.28, 7.8, H2), (9.98, 14.15, H3), (14.19, 16.12, H4), (17.42, 19.1, H5)]
+
+
+# ---- talking-head hook (speaker stays on screen) ----
+def _spot():
+    Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.sqrt(((X - 250) / 430) ** 2 + ((Y - 930) / 560) ** 2)
+    a = np.clip((d - 0.55) / 0.9, 0, 1) ** 1.3 * 175
+    g = np.clip((Y - 1180) / 420, 0, 1) * 215
+    a = np.maximum(a, g)
+    arr = np.zeros((H, W, 4), np.uint8); arr[..., 0] = 6; arr[..., 1] = 8; arr[..., 2] = 22; arr[..., 3] = a.astype(np.uint8)
+    return Image.fromarray(arr, "RGBA")
+SPOT = _spot()
+def big(txt, size, col, gl=False):
+    t = text_img(txt, FT("Anton.ttf", size), col + (255,))
+    if gl: t = glow(t, (255, 180, 20), 22, 2)
+    return shadow(t, 14, (0, 8), 190, 30)
+SHE2 = big("SHE", 120, (255, 255, 255))
+HK = [(0.28, 1.06, [(big("DREAMED.", 250, (255, 255, 255)), 1560)]),
+      (1.08, 1.90, [(big("BELIEVED.", 250, (255, 255, 255)), 1560)]),
+      (1.92, 3.40, [(big("BUILT AN", 170, (255, 255, 255)), 1440), (big("EMPIRE.", 270, GOLD2, True), 1640)])]
+def hook(base, t):
+    if t >= 3.45: return
+    fade = 1 - prog(t, 3.15, 0.3)
+    base.alpha_composite(set_alpha(SPOT, fade))
+    s, al = popv(t, 0.0, 0.25); paste_c(base, SHE2, 540, 1290 if t < 1.92 else 1270, s, al * fade)
+    for ts, te, items in HK:
+        if not (ts - 0.02 <= t < te): continue
+        for k, (im, cy) in enumerate(items):
+            st = ts + (0.48 if k == 1 else 0)
+            p = prog(t, st, 0.16)
+            if p <= 0: continue
+            sc = 1.9 - 0.9 * eout(p); sh = 10 * math.exp(-(t - st) * 14) * math.sin(t * 90)
+            paste_c(base, im, 540 + sh, cy, sc, min(1, p * 2.5) * fade, 0, (1 - p) * 6)
+    # impact flashes
+    fl = 0
+    for ts, a0 in [(0.0, 0.9), (0.28, 0.35), (1.08, 0.35), (1.92, 0.45), (2.40, 0.6)]:
+        if t >= ts: fl = max(fl, a0 * math.exp(-(t - ts) * 12))
+    if fl > 0.01:
+        col = (255, 215, 120) if t >= 1.92 else (255, 255, 255)
+        base.alpha_composite(Image.new("RGBA", (W, H), col + (int(255 * fl),)))
+    if t >= 2.4: sparkles(base, t, clamp((t - 2.4) * 3) * fade)
 
 # ---- interactions ----
 def poll_card():
@@ -218,6 +259,7 @@ def render(fr, t, fi):
                 bg = bg.resize((int(W * sc), int(H * sc)), Image.BILINEAR); ox, oy = (bg.width - W) // 2, (bg.height - H) // 2; bg = bg.crop((ox, oy, ox + W, oy + H))
             if al < 1: bg = bg.filter(ImageFilter.GaussianBlur((1 - al) * 12)); base = Image.blend(base, bg, al)
             else: base = bg
+    hook(base, t)
     poll(base, t, 7.85, 9.95, 8.95)
     tag(base, t, 16.15, 17.45)
     cta(base, t)

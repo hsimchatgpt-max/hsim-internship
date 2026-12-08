@@ -62,7 +62,7 @@ BR=[(0.0,3.25),(3.28,7.8),(9.98,14.15),(14.19,16.12),(17.42,19.1)]
 for s_,e in BR:
     if s_>0: add(fx,whoosh(),s_-0.25,0.9)
     add(fx,whoosh(0.4),e-0.1,0.6)
-add(fx,pop(),0.05,0.7); add(fx,pop(),0.28,0.9); add(fx,pop(),1.08,0.9); add(fx,impact()*0.6,1.92,0.8); add(fx,whoosh(0.8),1.9,0.6); add(fx,shimmer(),2.1,0.8)
+add(fx,impact()*0.7,0.0,0.9); add(fx,impact()*0.6,2.4,0.8); add(fx,pop(),0.05,0.4); add(fx,pop(),0.28,0.9); add(fx,pop(),1.08,0.9); add(fx,impact()*0.6,1.92,0.8); add(fx,whoosh(0.8),1.9,0.6); add(fx,shimmer(),2.1,0.8)
 add(fx,riser(1.0),2.3,0.7); add(fx,impact(),3.28,0.8)
 for ts in [3.81,4.74,5.99,6.51]: add(fx,pop(),ts,0.9)
 add(fx,pop(),7.85,0.8); add(fx,click(),8.95,1); add(fx,ding(1568),9.0,0.6)
