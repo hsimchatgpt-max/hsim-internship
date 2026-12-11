@@ -269,7 +269,10 @@ def render(fr, t, fi):
         arr = glitch_np(arr, clamp(1 - t / 0.4), fi + 1)
         fl = math.exp(-t * 9) * 0.95; arr = (arr * (1 - fl) + 255 * fl).astype(np.uint8)
     for k, c in enumerate(CUTS):
-        if abs(t - c) < 0.1: arr = glitch_np(arr, 0.6 * (1 - abs(t - c) / 0.1), fi * 7 + k)
+        if c in (57.84, 71.69):  # talking face comes in: glitch only on the outgoing side, face stays clean
+            cc = 57.767 if c == 57.84 else c  # real cut frame in base
+            if cc - 0.1 <= t < cc - 0.025: arr = glitch_np(arr, 0.45, fi * 7 + k)
+        elif abs(t - c) < 0.1: arr = glitch_np(arr, 0.6 * (1 - abs(t - c) / 0.1), fi * 7 + k)
     if t > DUR - 0.3: arr = (arr * clamp((DUR - t) / 0.3)).astype(np.uint8)
     return np.ascontiguousarray(arr)
 
