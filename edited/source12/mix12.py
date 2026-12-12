@@ -18,7 +18,12 @@ exec(head)                                     # SR, N(88.9), ld, add, filt, gen
 
 # ---------- louder, punchier VO (door entry onwards) ----------
 vo = np.zeros(N)
-for i, t in enumerate(VS): add(vo, ld(f"vo48_{i}.wav"), t)
+# the user's own recorded voiceover (from their re-cut, 34.3-57.6 s), raw music removed by separation
+_w = wave.open("../v12/Uvo_voc.wav"); _u = np.frombuffer(_w.readframes(_w.getnframes()), np.int16).astype(np.float32) / 32768; _sr = _w.getframerate(); _w.close()
+_u = np.interp(np.arange(0, len(_u) * SR / _sr) * _sr / SR, np.arange(len(_u)), _u)
+_t0 = 33.5; _a, _b = int((34.3 - _t0) * SR), int((57.6 - _t0) * SR); _u = _u[_a:_b]
+_f = int(0.08 * SR); _u[:_f] *= np.linspace(0, 1, _f); _u[-_f:] *= np.linspace(1, 0, _f)
+add(vo, _u, 34.3)
 sv("../v12/vo_raw.wav", vo * 0.9)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "../v12/vo_raw.wav", "-af",
                 "highpass=f=75,equalizer=f=170:t=q:w=1:g=4,equalizer=f=3000:t=q:w=1:g=3,"
@@ -72,6 +77,6 @@ env = np.convolve(np.abs(voiceU), np.ones(4800) / 4800, "same"); duck = np.where
 mf = np.minimum(1, np.arange(N) / (0.4 * SR)) * np.minimum(1, (N - np.arange(N)) / (0.8 * SR))
 mix = voiceU + fxU * 0.5 + mus * duck * mf * 0.5
 mix = np.tanh(mix * 1.05) / np.tanh(1.05)
-sv("../v12/mix12.wav", mix)
+sv("../v12/mix12b.wav", mix)
 db = lambda x: round(20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9))
 for s in range(0, 88, 4): print(s, "voice", db(voiceU[s * SR:(s + 4) * SR]), "music", db((mus * duck * mf * 0.5)[s * SR:(s + 4) * SR]), "fx", db(fxU[s * SR:(s + 4) * SR] * 0.5))
