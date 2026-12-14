@@ -143,8 +143,8 @@ add(shimmer(1.0), 7.6, 0.45)                 # logo light sweep
 add(tick(), 8.13, 0.6)                       # tagline
 add(whoosh(0.5), 10.15, 0.8)                 # logo moves up
 
-FEAT = [(10.84, "boom", False), (15.19, "glitch", False), (19.55, "orb", True),
-        (23.73, "slam", True), (28.03, "zoom", True)]
+FEAT = [(10.84, "boom", False), (14.65, "glitch", False), (18.46, "orb", True),
+        (21.73, "gift", True), (25.31, "slam", True), (28.56, "zoom", True)]
 for s, fx, scr in FEAT:
     add(whoosh(0.32, 600, 9000, rev=True), s - 0.32, 0.55)   # exit/transition swoosh
     if fx == "boom":
@@ -155,6 +155,9 @@ for s, fx, scr in FEAT:
     elif fx == "orb":
         add(boom(2.0), s, 0.7)
         add(shimmer(0.8), s + 0.05, 0.4)
+    elif fx == "gift":
+        add(boom(1.6), s, 0.6)
+        add(ding(), s + 0.05, 0.5)
     elif fx == "slam":
         add(boom(1.8), s, 0.65)
         add(text_hit(), s + 0.02, 0.6)
