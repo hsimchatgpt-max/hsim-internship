@@ -75,8 +75,8 @@ PROG = [([220, 261.6, 329.6], 55), ([174.6, 220, 261.6], 43.65), ([261.6, 329.6,
 section(0.4, 88.1, PROG, 1, True, 0.9)
 env = np.convolve(np.abs(voiceU), np.ones(4800) / 4800, "same"); duck = np.where(env > 0.012, 0.22, 0.55); duck = np.convolve(duck, np.ones(12000) / 12000, "same")
 mf = np.minimum(1, np.arange(N) / (0.4 * SR)) * np.minimum(1, (N - np.arange(N)) / (0.8 * SR))
-mix = voiceU + fxU * 0.5 + mus * duck * mf * 0.5
+mix = voiceU + fxU * 0.5 + mus * duck * mf * 0.22
 mix = np.tanh(mix * 1.05) / np.tanh(1.05)
 sv("../v12/mix12b.wav", mix)
 db = lambda x: round(20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9))
-for s in range(0, 88, 4): print(s, "voice", db(voiceU[s * SR:(s + 4) * SR]), "music", db((mus * duck * mf * 0.5)[s * SR:(s + 4) * SR]), "fx", db(fxU[s * SR:(s + 4) * SR] * 0.5))
+for s in range(0, 88, 4): print(s, "voice", db(voiceU[s * SR:(s + 4) * SR]), "music", db((mus * duck * mf * 0.22)[s * SR:(s + 4) * SR]), "fx", db(fxU[s * SR:(s + 4) * SR] * 0.5))
