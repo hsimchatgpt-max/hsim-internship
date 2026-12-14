@@ -143,7 +143,7 @@ add(shimmer(1.0), 7.6, 0.45)                 # logo light sweep
 add(tick(), 8.13, 0.6)                       # tagline
 add(whoosh(0.5), 10.15, 0.8)                 # logo moves up
 
-FEAT = [(10.84, "boom", True), (15.19, "glitch", False), (19.55, "orb", False),
+FEAT = [(10.84, "boom", False), (15.19, "glitch", False), (19.55, "orb", True),
         (23.73, "slam", True), (28.03, "zoom", True)]
 for s, fx, scr in FEAT:
     add(whoosh(0.32, 600, 9000, rev=True), s - 0.32, 0.55)   # exit/transition swoosh
