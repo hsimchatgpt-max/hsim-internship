@@ -39,7 +39,15 @@ def src(clip, ts):
     if clip not in readers: readers[clip] = Reader(clip)
     return unwm(readers[clip].get(int(round(ts * FPS))))
 CROP = (90, 100, 990, 1700)
-def zoomed(fr): return Image.fromarray(fr).crop(CROP).resize((W, H), Image.LANCZOS)
+def zoomed(fr, dx=0, dy=0):
+    c = (CROP[0] + dx, CROP[1] + dy, CROP[2] + dx, CROP[3] + dy)
+    return Image.fromarray(fr).crop(c).resize((W, H), Image.LANCZOS)
+def shake(T):
+    for t0, amp in [(0.0, 10), (2.0, 7), (2.45, 13), (17.71, 8)]:
+        if 0 <= T - t0 < 0.3:
+            k = math.exp(-(T - t0) * 12) * amp; ph = (T - t0) * 60
+            return int(round(k * math.sin(ph * 1.3))), int(round(k * math.cos(ph)))
+    return 0, 0
 
 # ---------------- helpers ----------------
 def clamp(x, a=0, b=1): return max(a, min(b, x))
@@ -104,7 +112,7 @@ BG = make_bg()
 def L(style, *wt): return (list(wt), style)
 CAPS = [
     (0.10, 2.40, [L("n", ("Kya", .17), ("aapke", .35), ("school", .63), ("mein", 1.00)), L("h", ("expected", 1.67), ("admissions", 2.00))]),
-    (2.40, 3.15, [L("b", ("nahi", 2.45), ("ho", 2.67), ("rahe?", 2.83))]),
+    (2.40, 3.15, [L("r", ("NAHI", 2.45), ("HO", 2.67), ("RAHE?", 2.83))]),
     (3.20, 4.95, [L("n", ("Admission", 3.27), ("season", 3.75)), L("h", ("aa", 4.10), ("gaya", 4.25), ("hai", 4.45))]),
     (4.95, 7.70, [L("n", ("lekin", 4.99), ("parents", 5.25), ("ki", 5.45), ("enquiries", 5.61)), L("h", ("abhi", 6.20), ("bhi", 6.50), ("kam", 6.80), ("hain?", 7.20))], "dark"),
     (10.30, 12.70, [L("n", ("apne", 10.40), ("school", 10.60), ("ko", 10.82)), L("h", ("sahi", 11.18), ("parents", 11.45), ("tak", 11.90)), L("n", ("pahunchaiye", 12.08))]),
@@ -116,6 +124,7 @@ CAPS = [
 STY = {"n": (F("InterDisplay-SemiBold.otf", 64), (255, 255, 255), None),
        "h": (F("InterDisplay-ExtraBold.otf", 80), None, (BLUE2, (120, 210, 255))),
        "b": (F("InterDisplay-ExtraBold.otf", 92), (255, 255, 255), None),
+       "r": (F("InterDisplay-Black.otf", 104), (255, 255, 255), None),
        "bh": (F("InterDisplay-Black.otf", 124), None, (BLUE2, (130, 215, 255)))}
 STY_D = {"n": (F("InterDisplay-SemiBold.otf", 64), CHAR, None),
          "h": (F("InterDisplay-ExtraBold.otf", 84), None, (BLUE1, BLUE2))}
@@ -130,15 +139,18 @@ def word_img(w, style, dark):
     k = (w, style, dark)
     if k not in WCACHE:
         f, fill, gr = (STY_D if dark else STY)[style]
-        WCACHE[k] = cap_layer(w, f, fill, gr)
+        im = cap_layer(w, f, fill, gr)
+        if style == "r":
+            bx = grad_rrect(im.width + 36, im.height + 6, 26, (214, 40, 40), (240, 75, 60)); bx.alpha_composite(im, (18, 3)); im = bx
+        WCACHE[k] = im
     return WCACHE[k]
-def draw_caps(cv, T, cy=1190):
+def draw_caps(cv, T, cy=1120):
     for g in CAPS:
         t_in, t_out, lines = g[0], g[1], g[2]; dark = len(g) > 3
         if not (t_in - 0.01 <= T < t_out): continue
         fade_out = clamp((t_out - T) / 0.08)
         hs = [word_img(lines[i][0][0][0], lines[i][1], dark).height for i in range(len(lines))]
-        tot = sum(hs) - 10 * (len(lines) - 1); y = (1500 if dark else cy) - tot / 2
+        tot = sum(hs) - 10 * (len(lines) - 1); y = (1100 if dark else cy) - tot / 2
         for (words, style), hh in zip(lines, hs):
             imgs = [word_img(w, style, dark) for w, _ in words]
             sp = 18 if style in ("n",) else 22
@@ -147,27 +159,28 @@ def draw_caps(cv, T, cy=1190):
                 p = (T - tw0 + 0.04) / 0.16
                 if p > 0:
                     a = clamp(p) * fade_out; dy = (1 - eo(p)) * 22
-                    sc = 0.85 + 0.15 * eback(p) if style in ("h", "bh", "b") else 1
+                    sc = 0.85 + 0.15 * eback(p) if style in ("h", "bh", "b", "r") else 1
                     paste(cv, im, x + im.width / 2, y + hh / 2 + dy, a, sc,
                           shadow=None if dark else (7, 0.55))
                 x += im.width + sp
             y += hh - 10
 
 # ---------------- graphic elements ----------------
-def chart_card(kind, p, w=640, h=230):
+def chart_card(kind, p, w=640, h=230, compact=False):
     """kind 'down' or 'up' small chart card. p = progress 0..1"""
     card = rrect(w, h, 34, (255, 255, 255, 238))
     d = ImageDraw.Draw(card)
     title = "Admissions" if kind == "down" else "Admissions"
-    d.text((34, 28), title, font=F("InterDisplay-Bold.otf", 40), fill=CHAR)
+    d.text((30, 26), title, font=F("InterDisplay-Bold.otf", 34 if compact else 40), fill=CHAR)
     col = (229, 57, 53) if kind == "down" else BLUE
     tag = "Low" if kind == "down" else "Growing"
     tl = text_layer(tag, F("InterDisplay-Bold.otf", 30), (255, 255, 255))
     pill = rrect(tl.width + 64, 52, 26, col + (255,)); pill.alpha_composite(tl, (44, (52 - tl.height) // 2))
     ImageDraw.Draw(pill).polygon([(14, 34), (30, 34), (22, 20)] if kind == "up" else [(14, 18), (30, 18), (22, 32)], fill=(255, 255, 255))
-    card.alpha_composite(pill, (w - pill.width - 30, 26))
+    if compact: card.alpha_composite(pill, (30, 76))
+    else: card.alpha_composite(pill, (w - pill.width - 30, 26))
     pts = [0.25, 0.4, 0.3, 0.55, 0.5, 0.78, 0.95] if kind == "up" else [0.9, 0.75, 0.82, 0.55, 0.6, 0.32, 0.12]
-    x0, x1, y0, y1 = 40, w - 40, 110, h - 30
+    x0, x1, y0, y1 = (34, w - 34, 145, h - 26) if compact else (40, w - 40, 110, h - 30)
     n = len(pts); q = p * (n - 1)
     xy = [(x0 + (x1 - x0) * i / (n - 1), y1 - (y1 - y0) * pts[i]) for i in range(n)]
     k = int(q); fr = q - k
@@ -214,6 +227,33 @@ def pill(txt, icon, dark=False, fs=40, h=86):
     if k not in PILL_CACHE: PILL_CACHE[k] = icon_pill(txt, icon, dark, fs, h)
     return PILL_CACHE[k]
 
+_HH = {}
+def hook_head():
+    if "h" not in _HH:
+        f1 = F("InterDisplay-Black.otf", 58); t1 = text_layer("SCHOOL OWNERS,", f1, CHAR)
+        t2 = text_layer("ATTENTION!", f1, (229, 57, 53))
+        w = t1.width + t2.width + 140; h = 112
+        card = rrect(w, h, 56, (255, 255, 255, 245))
+        ic = rrect(76, 76, 38, (229, 57, 53, 255)); d = ImageDraw.Draw(ic)
+        d.rectangle((34, 18, 42, 46), fill=(255, 255, 255)); d.ellipse((33, 52, 43, 62), fill=(255, 255, 255))
+        card.alpha_composite(ic, (18, 18)); card.alpha_composite(t1, (108, (h - t1.height) // 2)); card.alpha_composite(t2, (122 + t1.width, (h - t2.height) // 2))
+        _HH["h"] = card
+    return _HH["h"]
+def down_arrow():
+    if "a" not in _HH:
+        im = Image.new("RGBA", (160, 220), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.polygon([(55, 0), (105, 0), (105, 120), (150, 120), (80, 215), (10, 120), (55, 120)], fill=(229, 57, 53, 255), outline=(255, 255, 255), width=6)
+        _HH["a"] = im
+    return _HH["a"]
+_RV = {}
+def red_vignette(cv, a):
+    if a <= 0.01: return
+    if "v" not in _RV:
+        y, x = np.mgrid[0:H:4, 0:W:4].astype(np.float32)
+        r = np.sqrt(((x - W / 2) / (W / 2)) ** 2 + ((y - H / 2) / (H / 2)) ** 2)
+        m = np.clip((r - 0.55) / 0.6, 0, 1) ** 1.6
+        _RV["v"] = Image.fromarray((m * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR)
+    lay = Image.new("RGBA", (W, H), (210, 20, 20, 0)); lay.putalpha(_RV["v"].point(lambda v: int(v * a))); cv.alpha_composite(lay)
 def circle_pip(fr, d, cx=500, cy=600, side=600):
     im = Image.fromarray(fr).crop((cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2)).resize((d, d), Image.LANCZOS).convert("RGBA")
     m = Image.new("L", (d * 4, d * 4), 0); ImageDraw.Draw(m).ellipse((0, 0, d * 4 - 1, d * 4 - 1), fill=255); m = m.resize((d, d), Image.LANCZOS)
@@ -254,83 +294,85 @@ def frame(n):
     # cutaway windows (clip still plays underneath for PiP)
     cutB = 4.95 <= T < T0[2]; cutC = T0[2] <= T < 10.30
     if fr is not None and not (cutB or cutC):
-        cv = zoomed(fr).convert("RGBA")
+        dx, dy = shake(T); cv = zoomed(fr, dx, dy).convert("RGBA")
     else:
         cv = BG.copy()
 
+    # ---- HOOK (0 - 3.15): attention headline + falling chart + red alert ----
     if i == 0:
-        if 1.62 <= T < 3.15:
-            p = (T - 1.62) / 0.3; out = clamp((3.15 - T) / 0.15)
-            paste(cv, chart_card("down", clamp((T - 1.75) / 0.9)), W / 2, 250 + (1 - eo(p)) * -40, eo(p) * out, 0.9 + 0.1 * eback(p), shadow=(14, 0.25))
+        hp = T / 0.28; pul = 1 + 0.03 * math.sin(T * 14) * (T > 0.35)
+        paste(cv, hook_head(), W / 2, 335, eo(hp), (0.6 + 0.4 * eback(hp)) * pul, shadow=(14, 0.3))
+        if T >= 1.55:
+            p = (T - 1.55) / 0.3
+            paste(cv, chart_card("down", clamp((T - 1.65) / 0.75), 330, 250, compact=True), 850 + (1 - eo(p)) * 300, 620, eo(p), shadow=(14, 0.3))
+        if T >= 2.0:  # red arrow slam
+            q = (T - 2.0) / 0.18
+            paste(cv, down_arrow(), 850, 820 - (1 - eo(q)) * 260, eo(q) * clamp((3.15 - T) / 0.12), 1.0 + 0.25 * (1 - eo(q)))
+        if T >= 2.45:
+            red_vignette(cv, math.exp(-(T - 2.45) * 4) * 0.55 + 0.12)
     if i == 1 and not cutB:
         if T >= 3.25:
             p = (T - 3.25) / 0.3; out = clamp((4.95 - T) / 0.12)
-            paste(cv, pill("Admission Season", "cal", fs=46, h=96), W / 2, 260, eo(p) * out, 0.85 + 0.15 * eback(p), shadow=(12, 0.25))
+            paste(cv, pill("Admission Season", "cal", fs=46, h=96), W / 2, 335, eo(p) * out, 0.85 + 0.15 * eback(p), shadow=(12, 0.25))
     if cutB:
         u = T - 4.95
-        pp = circle_pip(fr, 520)
-        paste(cv, pp, W / 2, 520, eo(u / 0.35), 0.8 + 0.2 * eback(u / 0.4), shadow=(18, 0.25))
-        cc = chart_card("down", clamp((T - 5.6) / 1.4), 820, 300)
-        paste(cv, cc, W / 2, 1010 + (1 - eo((u - 0.25) / 0.4)) * 80, eo((u - 0.25) / 0.35), shadow=(18, 0.22))
-        # enquiry counter pill
-        if T > 6.75:
-            q = (T - 6.75) / 0.3
-            paste(cv, pill("Parents ki enquiries: kam", "bell", fs=40), W / 2, 1250, eo(q), 0.8 + 0.2 * eback(q), shadow=(12, 0.2))
+        pp = circle_pip(fr, 400)
+        paste(cv, pp, W / 2, 500, eo(u / 0.35), 0.8 + 0.2 * eback(u / 0.4), shadow=(18, 0.25))
+        cc = chart_card("down", clamp((T - 5.6) / 1.4), 820, 260)
+        paste(cv, cc, W / 2, 860 + (1 - eo((u - 0.25) / 0.4)) * 80, eo((u - 0.25) / 0.35), shadow=(18, 0.22))
     if cutC:
         u = T - T0[2]
-        rp = rect_pip(fr, 700, 560, (180, 400, 820, 912))
-        paste(cv, rp, W / 2, 420 + (1 - eo(u / 0.4)) * -60, eo(u / 0.3), shadow=(18, 0.25))
+        rp = rect_pip(fr, 600, 440, (200, 420, 800, 860))
+        paste(cv, rp, W / 2, 520 + (1 - eo(u / 0.4)) * -60, eo(u / 0.3), shadow=(18, 0.25))
         lp = (T - 7.80) / 0.35
-        paste(cv, logo(760), W / 2, 830, eo(lp), 0.7 + 0.3 * eback(lp))
+        paste(cv, logo(700), W / 2, 820, eo(lp), 0.7 + 0.3 * eback(lp))
         tl = (T - 8.35) / 0.3
-        paste(cv, text_layer("Targeted Digital Marketing", F("InterDisplay-SemiBold.otf", 48), CHAR), W / 2, 935, eo(tl))
+        paste(cv, text_layer("Targeted Digital Marketing", F("InterDisplay-SemiBold.otf", 46), CHAR), W / 2, 910, eo(tl))
         for k, (txt, ic, tt) in enumerate([("Google Ads", "g", 8.50), ("Meta Ads", "meta", 8.95), ("Local SEO", "pin", 9.35), ("Social Media", "share", 9.70)]):
-            q = (T - tt) / 0.3
-            paste(cv, pill(txt, ic, dark=True, fs=44, h=96), W / 2 + (1 - eo(q)) * 120, 1080 + k * 122, eo(q), shadow=(10, 0.25))
+            q = (T - tt) / 0.3; cx = 300 if k % 2 == 0 else 780; cy = 1030 + (k // 2) * 108
+            paste(cv, pill(txt, ic, dark=True, fs=40, h=88), cx, cy + (1 - eo(q)) * 60, eo(q), 0.8 + 0.2 * eback(q), shadow=(10, 0.25))
     if i == 2 and not cutC:
         p = (T - 10.35) / 0.3; out = clamp((T0[3] - T) / 0.1)
-        paste(cv, pill("Sahi Parents tak", "target", fs=46, h=96), W / 2, 260, eo(p) * out, 0.85 + 0.15 * eback(p), shadow=(12, 0.25))
+        paste(cv, pill("Sahi Parents tak", "target", fs=46, h=96), W / 2, 335, eo(p) * out, 0.85 + 0.15 * eback(p), shadow=(12, 0.25))
     if i == 3:
         u = T - T0[3] + 0.1
-        t1 = text_layer("ADMISSION", F("InterDisplay-Black.otf", 120), CHAR)
-        t2 = text_layer("ENQUIRIES", F("InterDisplay-Black.otf", 120), CHAR)
+        t1 = text_layer("ADMISSION", F("InterDisplay-Black.otf", 116), CHAR)
+        t2 = text_layer("ENQUIRIES", F("InterDisplay-Black.otf", 116), CHAR)
         t3 = text_layer("BADHAIYE", F("InterDisplay-Black.otf", 150), None, (BLUE1, BLUE2))
-        paste(cv, t1, W / 2 + (1 - eo(u / 0.25)) * -300, 330, eo(u / 0.2))
-        paste(cv, t2, W / 2 + (1 - eo((u - 0.08) / 0.25)) * 300, 470, eo((u - 0.08) / 0.2))
-        # bars
-        bars = Image.new("RGBA", (760, 520), (0, 0, 0, 0)); d = ImageDraw.Draw(bars)
+        paste(cv, t1, W / 2 + (1 - eo(u / 0.25)) * -300, 370, eo(u / 0.2))
+        paste(cv, t2, W / 2 + (1 - eo((u - 0.08) / 0.25)) * 300, 500, eo((u - 0.08) / 0.2))
+        bars = Image.new("RGBA", (760, 440), (0, 0, 0, 0)); d = ImageDraw.Draw(bars)
         hs = [0.22, 0.36, 0.5, 0.68, 0.92]
         for k, hh in enumerate(hs):
-            q = eo((u - 0.15 - k * 0.07) / 0.35); bh = int(440 * hh * q)
+            q = eo((u - 0.15 - k * 0.07) / 0.35); bh = int(370 * hh * q)
             if bh > 2:
-                g = grad_rrect(110, bh, 22, BLUE2, BLUE1); bars.alpha_composite(g, (30 + k * 150, 500 - bh))
+                g = grad_rrect(110, bh, 22, BLUE2, BLUE1); bars.alpha_composite(g, (30 + k * 150, 425 - bh))
         q = eo((u - 0.55) / 0.35)
         if q > 0:
-            pts = [(85, 420), (235, 360), (385, 290), (535, 200), (685, 60)]
+            pts = [(85, 360), (235, 310), (385, 250), (535, 170), (685, 50)]
             m = int(q * (len(pts) - 1)); fr_ = q * (len(pts) - 1) - m
             vis = pts[:m + 1] + ([(pts[m][0] + (pts[m + 1][0] - pts[m][0]) * fr_, pts[m][1] + (pts[m + 1][1] - pts[m][1]) * fr_)] if m < len(pts) - 1 else [])
             d.line(vis, fill=CHAR, width=12, joint="curve")
-            if q >= 0.99: d.polygon([(700, 20), (650, 60), (712, 92)], fill=CHAR)
-        paste(cv, bars, W / 2, 900, 1, shadow=(16, 0.18))
+            if q >= 0.99: d.polygon([(700, 12), (650, 50), (712, 82)], fill=CHAR)
+        paste(cv, bars, W / 2, 810, 1, shadow=(16, 0.18))
         p3 = (u - 0.45) / 0.3
-        paste(cv, t3, W / 2, 1300, eo(p3), 0.6 + 0.4 * eback(p3), shadow=(14, 0.2))
-        for k, tt in enumerate([0.7, 0.95]):
-            q = (u - tt) / 0.3
-            paste(cv, pill("New Admission Enquiry", "bell", fs=38, h=84), W / 2 + (1 - eo(q)) * 500, 1500 + k * 110, eo(q), shadow=(10, 0.2))
+        paste(cv, t3, W / 2, 1110, eo(p3), 0.6 + 0.4 * eback(p3), shadow=(14, 0.2))
+        q = (u - 0.75) / 0.3
+        paste(cv, pill("New Admission Enquiry", "bell", fs=36, h=76), W / 2 + (1 - eo(q)) * 500, 1205, eo(q), shadow=(10, 0.2))
     if i == 4:
         if 16.5 <= T < 17.65:
             p = (T - 16.5) / 0.3; out = clamp((17.65 - T) / 0.12)
-            paste(cv, chart_card("up", clamp((T - 16.6) / 0.9)), W / 2, 250, eo(p) * out, 0.9 + 0.1 * eback(p), shadow=(14, 0.25))
+            paste(cv, chart_card("up", clamp((T - 16.6) / 0.9), 330, 250, compact=True), 850 + (1 - eo(p)) * 300, 620, eo(p) * out, shadow=(14, 0.3))
     if (i == 4 and T >= 17.65) or i == 5:
         p = (T - 17.68) / 0.35
-        card = rrect(700, 170, 40, (255, 255, 255, 240)); card.alpha_composite(logo(600), (50, (170 - logo(600).height) // 2))
-        paste(cv, card, W / 2, 250, eo(p), 0.8 + 0.2 * eback(p), shadow=(16, 0.25))
+        lg = logo(520); card = rrect(620, 130, 40, (255, 255, 255, 240)); card.alpha_composite(lg, (50, (130 - lg.height) // 2))
+        paste(cv, card, W / 2, 335, eo(p), 0.8 + 0.2 * eback(p), shadow=(16, 0.25))
     if i == 6:
         u = T - T0[6]
         lp = (u - 0.15) / 0.45
-        paste(cv, logo(920), W / 2, 760, eo(lp), 0.75 + 0.25 * eback(lp))
+        paste(cv, logo(900), W / 2, 700, eo(lp), 0.75 + 0.25 * eback(lp))
         tl = (u - 0.45) / 0.3
-        paste(cv, text_layer("Targeted Digital Marketing for Schools", F("InterDisplay-SemiBold.otf", 46), CHAR), W / 2, 900, eo(tl))
+        paste(cv, text_layer("Targeted Digital Marketing for Schools", F("InterDisplay-SemiBold.otf", 46), CHAR), W / 2, 840, eo(tl))
         bp = (u - 0.7) / 0.35
         bt = text_layer("CONTACT TODAY", F("InterDisplay-ExtraBold.otf", 64), (255, 255, 255))
         btn = grad_rrect(bt.width + 150, 140, 70, BLUE1, BLUE2); btn.alpha_composite(bt, (75, (140 - bt.height) // 2))
@@ -340,9 +382,7 @@ def frame(n):
             ImageDraw.Draw(sh).polygon([(x, 0), (x + 60, 0), (x - 20, btn.height), (x - 80, btn.height)], fill=(255, 255, 255, 110))
             sh.putalpha(Image.fromarray(np.minimum(np.asarray(sh.getchannel("A")), np.asarray(btn.getchannel("A"))))); btn.alpha_composite(sh)
         pulse = 1 + 0.025 * math.sin(max(0, u - 1.1) * 6) if u > 1.1 else 1
-        paste(cv, btn, W / 2, 1120, eo(bp), (0.7 + 0.3 * eback(bp)) * pulse, shadow=(18, 0.3, BLUE1))
-        ap = (u - 1.0) / 0.3
-        paste(cv, pill("Admissions badhane ki zimmedari hamari", "check", fs=36, h=80), W / 2, 1300, eo(ap), shadow=(10, 0.18))
+        paste(cv, btn, W / 2, 1030, eo(bp), (0.7 + 0.3 * eback(bp)) * pulse, shadow=(18, 0.3, BLUE1))
 
     draw_caps(cv, T)
 
