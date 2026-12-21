@@ -46,7 +46,7 @@ venv=np.convolve(np.abs(voice),np.ones(2400)/2400,"same"); dd=np.where(venv>0.02
 mus*=dd*0.22/ (np.sqrt((mus**2).mean())+1e-9)*0.25
 # ---- sfx ----
 fx=np.zeros(N)
-add(fx,impact(),0.0,0.8); add(fx,glitch(0.3),0.0,0.9)
+add(fx,impact(),0.08,0.8); add(fx,glitch(0.2),0.08,0.9)
 add(fx,glitch(0.15),2.42,0.5); add(fx,whoosh(0.35),1.45,0.7); add(fx,riser(0.45),1.55,0.5); add(fx,impact(),2.0,0.45); add(fx,riser(0.4),2.05,0.45); add(fx,impact(),2.45,0.85); add(fx,glitch(0.15),17.68,0.5); add(fx,impact(),17.71,0.45)
 for c in [T0[1],4.95,T0[2],10.30,T0[4],T0[5]]: add(fx,whoosh(0.5),c-0.25,0.8)
 add(fx,riser(1.0),T0[3]-1.0,0.6); add(fx,impact(),T0[3],0.55)
@@ -54,7 +54,7 @@ add(fx,riser(0.8),T0[6]-0.8,0.5); add(fx,impact(),T0[6],0.5); add(fx,shimmer(),T
 for t in [1.62,3.25,5.0,5.25,6.75,7.80,10.35,16.5,17.68]: add(fx,pop(),t,0.5)
 for t in [8.50,8.95,9.35,9.70]: add(fx,click(),t,0.6)
 for t in [T0[3]+0.15+k*0.07 for k in range(5)]: add(fx,tick(),t,0.8)
-for t in [T0[3]+0.7,T0[3]+0.95]: add(fx,ding(1568),t,0.4)
+add(fx,ding(1568),T0[3]+0.8,0.35)
 add(fx,pop(),T0[6]+0.7,0.6); add(fx,ding(1760),T0[6]+1.2,0.35)
 fx=filt(fx,40,None)*0.8
 out=voice+mus+fx

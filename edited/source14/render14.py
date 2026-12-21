@@ -43,7 +43,7 @@ def zoomed(fr, dx=0, dy=0):
     c = (CROP[0] + dx, CROP[1] + dy, CROP[2] + dx, CROP[3] + dy)
     return Image.fromarray(fr).crop(c).resize((W, H), Image.LANCZOS)
 def shake(T):
-    for t0, amp in [(0.0, 10), (2.0, 7), (2.45, 13), (17.71, 8)]:
+    for t0, amp in [(0.08, 8), (2.0, 7), (2.45, 13), (17.71, 8)]:
         if 0 <= T - t0 < 0.3:
             k = math.exp(-(T - t0) * 12) * amp; ph = (T - t0) * 60
             return int(round(k * math.sin(ph * 1.3))), int(round(k * math.cos(ph)))
@@ -357,8 +357,6 @@ def frame(n):
         paste(cv, bars, W / 2, 810, 1, shadow=(16, 0.18))
         p3 = (u - 0.45) / 0.3
         paste(cv, t3, W / 2, 1110, eo(p3), 0.6 + 0.4 * eback(p3), shadow=(14, 0.2))
-        q = (u - 0.75) / 0.3
-        paste(cv, pill("New Admission Enquiry", "bell", fs=36, h=76), W / 2 + (1 - eo(q)) * 500, 1205, eo(q), shadow=(10, 0.2))
     if i == 4:
         if 16.5 <= T < 17.65:
             p = (T - 16.5) / 0.3; out = clamp((17.65 - T) / 0.12)
@@ -389,16 +387,16 @@ def frame(n):
     # transitions
     for c in CUTS:
         if abs(T - c) < 0.2: leak(cv, (T - c + 0.2) / 0.4, 0.42)
-    if T < 0.25: flash(cv, 1 - T / 0.25)
+    if 0.08 <= T < 0.3: flash(cv, 0.7 * (1 - (T - 0.08) / 0.22))
     if abs(T - T0[3]) < 0.1: flash(cv, 0.5 * (1 - abs(T - T0[3]) / 0.1))
     if abs(T - T0[6]) < 0.12: flash(cv, 0.6 * (1 - abs(T - T0[6]) / 0.12))
     # hook glitch
     arr = np.asarray(cv.convert("RGB"))
-    if T < 0.3 or abs(T - 2.45) < 0.06 or abs(T - 17.71) < 0.06:
-        arr = arr.copy(); s = 14
+    if 0.08 <= T < 0.25 or abs(T - 2.45) < 0.05 or abs(T - 17.71) < 0.05:
+        arr = arr.copy(); s = 8
         arr[:, s:, 0] = arr[:, :-s, 0]; arr[:, :-s, 2] = arr[:, s:, 2]
         rng = np.random.default_rng(n)
-        for _ in range(5):
+        for _ in range(3):
             y0 = rng.integers(0, H - 80); hh = rng.integers(20, 80); sh_ = rng.integers(-40, 40)
             arr[y0:y0 + hh] = np.roll(arr[y0:y0 + hh], sh_, 1)
     return arr
