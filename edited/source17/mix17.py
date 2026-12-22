@@ -47,9 +47,9 @@ for lab,ic,ts in SK: add(fx,pop(),G(1,ts),0.55)
 add(fx,shimmer(),G(1,6.24),1.0)                     # HSIM logo
 for k in range(3): add(fx,tick(),G(2,1.40)+0.35+k*0.35,1.0)
 for lab,ic,ts in PT: add(fx,pop(),G(2,ts),0.55); add(fx,tick(),G(2,ts)+0.05,0.8)
-add(fx,ding(1760),G(3,2.04),0.3)
-for k in range(3): add(fx,pop(),G(3,2.88)+0.15+k*0.18,0.5)
-add(fx,pop(),G(3,5.32),0.7); add(fx,click(),G(3,5.32)+0.25,0.7); add(fx,ding(1568),G(3,6.18),0.3); add(fx,shimmer(),G(3,6.3),0.8)
+add(fx,ding(1760),G(3,1.14),0.3)
+for k in range(3): add(fx,pop(),G(3,1.94)+0.15+k*0.18,0.5)
+add(fx,pop(),G(3,4.50),0.7); add(fx,click(),G(3,4.50)+0.25,0.7); add(fx,ding(1568),G(3,5.14),0.3); add(fx,shimmer(),G(3,5.30),0.8)
 fx=filt(fx,60,None)*0.55
 out=np.tanh((voice+mus+fx)*1.1)/1.1
 sv("mix17.wav",out); print("ok",DUR)

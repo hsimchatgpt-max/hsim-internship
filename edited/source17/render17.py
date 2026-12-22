@@ -16,7 +16,7 @@ PH1=Image.open("../../images/20.png").convert("RGB"); PH1=PH1.crop((60,70,PH1.wi
 
 # ---------------- timeline ----------------
 # (raw clip, in, out)
-SEG=[(4,0.07,6.45),(3,0.35,7.55),(2,0.14,7.20),(1,0.00,8.00)]
+SEG=[(4,0.07,6.45),(3,0.35,7.55),(2,0.14,7.20),(5,0.20,7.60)]
 T0=[];t=0
 for c,a,b in SEG: T0.append(t); t+=b-a
 DUR=t; NF=int(round(DUR*FPS))
@@ -51,23 +51,23 @@ tx(2,3.82,"taaki aap","Job")
 tx(2,4.58,"taaki aap","Freelancing")
 tx(2,5.74,"ya apna","Business")
 tx(2,6.38,"ya apna","Business","shuru kar sako")
-tx(3,0.04,"aur",None)
-tx(3,0.84,"aur","Shuruaat")
-tx(3,1.40,"shuruaat bilkul",None)
-tx(3,2.04,"shuruaat bilkul","FREE",hl=True)
-tx(3,2.88,"teen din ki","3 Din")
-tx(3,3.58,"teen din ki","Free Demo")
-tx(3,4.26,"teen din ki","Free Demo","class")
-tx(3,5.02,"comment karo",None)
-tx(3,5.32,"comment karo","DEMO",hl=True)
-tx(3,6.18,"comment karo","DEMO","details DM mein bhej dunga",hl=True)
+tx(3,0.28,"aur",None)
+tx(3,0.40,"aur","Shuruaat")
+tx(3,0.80,"shuruaat bilkul",None)
+tx(3,1.14,"shuruaat bilkul","FREE",hl=True)
+tx(3,1.94,"teen din ki","3 Din")
+tx(3,2.58,"teen din ki","Free Demo")
+tx(3,3.14,"teen din ki","Free Demo","class")
+tx(3,3.98,"comment karo",None)
+tx(3,4.50,"comment karo","DEMO",hl=True)
+tx(3,5.14,"comment karo","DEMO","details DM mein bhej dunga",hl=True)
 # card events: (global start, name, person position)
 CD=[]
 def cd(si,ts,name,pos): CD.append((G(si,ts),name,pos))
 cd(0,0.0,"rec","c"); cd(0,2.12,"raw","r"); cd(0,3.70,"toggle","r"); cd(0,5.16,"photos","r")
 cd(1,0.43,"term","r"); cd(1,1.90,"skills","c"); cd(1,5.78,"none","c")
 cd(2,0.22,"pract","r"); cd(2,1.40,"proj","r"); cd(2,3.16,"path","r")
-cd(3,0.04,"free","r"); cd(3,2.88,"days","r"); cd(3,5.02,"cta","c")
+cd(3,0.20,"free","r"); cd(3,1.94,"days","r"); cd(3,3.98,"cta","c")
 CD.append((DUR+1,"end","c"))
 
 # ---------------- helpers ----------------
@@ -241,7 +241,7 @@ def C_free(t,tg):
     w,h=420,260; im=card(w,h,26); d=ImageDraw.Draw(im)
     d.text((28,24),"Demo class fee",font=SEMI(28),fill=GREY)
     d.text((28,64),"₹0",font=BLK(130),fill=NAVY)
-    if tg>=G(3,2.04):
+    if tg>=G(3,1.14):
         c=chip("FREE",BOLD(30),(255,255,255),(MAG,PURP)); im.alpha_composite(c,(w-c.width-28,110))
     return [(im,40,580,0)]
 def C_days(t,tg):
@@ -257,7 +257,7 @@ def C_cta(t,tg):
     d.ellipse((22,24,94,96),fill=BLUE2); d.text((58,60),"you",font=BOLD(22),fill=(255,255,255),anchor="mm")
     d.text((112,26),"you · now",font=SEMI(22),fill=GREY); d.text((112,54),"DEMO",font=BLK(42),fill=NAVY)
     icon(d,"heart",w-48,58,40,RED)
-    if tg>=G(3,6.18): d.text((112,98),"Details bhej di ✓",font=SEMI(20),fill=GREEN)
+    if tg>=G(3,5.14): d.text((112,98),"Details bhej di ✓",font=SEMI(20),fill=GREEN)
     L.append((c,(W-w)//2,585,0))
     b=Image.new("RGBA",(560,96),(0,0,0,0)); bb=card(560,96,48,fill=NAVY); b.alpha_composite(bb); d=ImageDraw.Draw(b)
     d.text((44,48),"Comment DEMO",font=BOLD(40),fill=(255,255,255),anchor="lm")
