@@ -10,7 +10,7 @@ BOLD=lambda s: ImageFont.truetype(FI+"Inter-Bold.otf",s)
 MED=lambda s: ImageFont.truetype(FI+"Inter-Medium.otf",s)
 SER=lambda s: ImageFont.truetype("../assets/InstrSerifI.ttf",s)
 LOGO=Image.open("../v17/logo_rgba.png")
-VEND=46.6; ENDL=2.6; DUR=VEND+ENDL
+SPEND=46.6; VEND=53.73; ENDL=2.6; DUR=VEND+ENDL
 
 # ---- chat (students' wishes), word timings from whisper ----
 CHAT=[("Student 1",(37,160,90),[(0.0,"Jesus,"),(1.08,"mujhe"),(1.4,"future"),(1.82,"mein"),(2.48,"ek"),(2.6,"successful"),(3.2,"insaan"),(3.56,"banna"),(3.9,"hai."),(4.5,"Koi"),(4.84,"achhi"),(5.12,"skill"),(5.4,"seekhni"),(5.84,"hai.")]),
@@ -30,11 +30,22 @@ CAP=[[(18.78,"Mere",0),(19.6,"bachchon...",0)],
      [(40.96,"Is",0),(41.22,"baar",0),(41.48,"sirf",0),(41.76,"wish",1),(42.0,"mat",0),(42.22,"maango,",0)],
      [(42.64,"apne",0),(43.44,"future",0),(43.86,"ke",0),(44.04,"liye",0)]]
 CAP_END=[20.48,22.06,30.66,32.98,33.98,35.86,37.24,38.38,40.96,42.64,44.24]
+HL={"successful","skill","financially","independent","demand","future","khud"}
+SC=[];SC_END=[]
+for nm,col,ws in CHAT:
+    ch=[]
+    for st,w_ in ws:
+        ch.append((st,w_,1 if w_.strip(",.").lower() in HL else 0))
+        if len(ch)>=4 or w_.endswith((",",".")):
+            SC.append(ch); ch=[]
+    if ch: SC.append(ch)
+for i,ch in enumerate(SC): SC_END.append(SC[i+1][0][0] if i+1<len(SC) else 15.93)
+CAP=SC+CAP; CAP_END=SC_END+CAP_END
 ROLES=[(22.06,24.66,"Tu banega","PERFORMANCE","MARKETER",(BLUE,BLUE2),23.3),
        (24.66,27.44,"Tu banega","SEO","EXPERT",(MAG,PURP),25.46),
        (27.44,29.73,"Aur tum banogi","INFLUENCER",None,(PURP,MAG),28.52)]
 HSIM_FLASH=(33.98,34.9)
-ACTION=(44.24,44.86); JOIN=(44.86,VEND)
+ACTION=(44.24,44.86); JOIN=(44.86,SPEND)
 HOOK=(0.0,3.2)
 
 def eo(x): x=min(max(x,0),1); return 1-(1-x)**3
@@ -120,6 +131,7 @@ def chat_panel(t):
 
 # ---------- frame compose ----------
 def compose(base,t):
+    if t>=SPEND: return base
     fr=base.convert("RGBA")
     # hook
     if HOOK[0]<=t<HOOK[1]:
@@ -127,9 +139,6 @@ def compose(base,t):
         paste(fr,text_img("3 students.",XB(84)),W//2,250,lt/0.3,a=eo(lt/0.3)*out)
         paste(fr,chip("3 WISHES",BLK(96),(255,255,255),(MAG,PURP),(40,16)),W//2,385,(lt-0.25)/0.3,a=eo((lt-0.25)/0.3)*out)
     # chat
-    if t<CHAT_OUT:
-        p=chat_panel(t)
-        if p: fr.alpha_composite(p,(PX0,1870-p.height))
     # captions
     for ci,ch in enumerate(CAP):
         if ch[0][0]-0.05<=t<CAP_END[ci]:
@@ -190,12 +199,12 @@ ONLY=[float(x) for x in sys.argv[1].split(",")] if len(sys.argv)>1 else None
 if ONLY:
     for t in ONLY:
         if t<VEND:
-            p=subprocess.run(["ffmpeg","-v","error","-ss",str(t),"-i","clean.mp4","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True).stdout
+            p=subprocess.run(["ffmpeg","-v","error","-ss",str(t),"-i","clean2.mp4","-frames:v","1","-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True).stdout
             im=compose(Image.frombytes("RGB",(W,H),p),t)
         else: im=end_frame(int((t-VEND)*FPS))
         im.save(f"prev_{t:05.2f}.png")
     sys.exit()
-dec=subprocess.Popen(["ffmpeg","-v","error","-i","clean.mp4","-t",str(VEND),"-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE)
+dec=subprocess.Popen(["ffmpeg","-v","error","-i","clean2.mp4","-t",str(VEND),"-f","rawvideo","-pix_fmt","rgb24","-"],stdout=subprocess.PIPE)
 enc=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-c:v","libx264","-crf","12","-preset","medium","-pix_fmt","yuv420p","r20.mp4"],stdin=subprocess.PIPE)
 i=0
 while True:
