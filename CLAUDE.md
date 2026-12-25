@@ -23,3 +23,4 @@ Google Drive folder "Editing sources": https://drive.google.com/drive/folders/1F
 - Their conventions: `CLAUDE.video-skills.md`, runbook `EXECUTION.md`, setup `SETUP.md`, style `MOTION-STYLE.md`.
 - The HSIM rules above still win (brand colours, no filters, own voice, no-claim music).
 - Each fresh container needs `npm install` in `.claude/skills/*/remotion`. Transcription keys (AssemblyAI/OpenAI) are not set; local faster-whisper (scratchpad/fw) works instead.
+- Also installed: remotion-motion-graphics (MIT, github.com/haidrrrry/claude-remotion-skill), Remotion motion-design rules. Its "colour grade" layer does not apply to HSIM footage (no colour filters on real faces).
