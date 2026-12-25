@@ -26,3 +26,7 @@ build/
 
 # Logs
 *.log
+
+# Remotion render scratch (claude-video-skills)
+**/remotion/public/job-*/
+outputs/*.mp4

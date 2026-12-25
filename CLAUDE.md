@@ -17,3 +17,9 @@ Google Drive folder "Editing sources": https://drive.google.com/drive/folders/1F
 - Keep the speaker's own recorded voice; never replace it with TTS without asking.
 - Music must not get YouTube/Instagram claims: synthesize original music, no copyrighted songs.
 - Remove the Gemini sparkle watermark from AI-generated clips.
+
+## Installed skills: claude-video-skills (MIT, github.com/imtamiliniyan/claude-video-skills)
+- In `.claude/skills/`: make-video (router), video-edit (9:16 talking head), video-edit-longform (16:9), motion-design-edit (faceless paper reel), reel-script (script writer).
+- Their conventions: `CLAUDE.video-skills.md`, runbook `EXECUTION.md`, setup `SETUP.md`, style `MOTION-STYLE.md`.
+- The HSIM rules above still win (brand colours, no filters, own voice, no-claim music).
+- Each fresh container needs `npm install` in `.claude/skills/*/remotion`. Transcription keys (AssemblyAI/OpenAI) are not set; local faster-whisper (scratchpad/fw) works instead.
