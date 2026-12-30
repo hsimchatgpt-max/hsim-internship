@@ -8,9 +8,9 @@ MED=lambda s: ImageFont.truetype(FI+"Inter-Medium.otf",s); SEMI=lambda s: ImageF
 MAG=(240,52,98); PURP=(150,30,80); NAVY=(14,28,56)
 CUT=1798               # last kept original frame index (59.93 s)
 FREEZE=1828            # 60.95 s, closed-ish mouth, no overlays
-NB=84                  # new "SO, JOIN NOW" segment, 2.8 s
-END0,END1=2080,2138    # original end card frames (69.33-71.59)
-HOLD=48
+NB=0                  # new "SO, JOIN NOW" segment, 2.8 s
+END0,END1=2086,2138    # original end card frames (69.33-71.59)
+HOLD=54
 def eo(x): x=min(max(x,0),1); return 1-(1-x)**3
 def spring(x):
     x=max(x,0); return 1.0 if x>=1.6 else 1-math.exp(-6.5*x)*math.cos(9.5*x)
@@ -86,7 +86,11 @@ def patch_end(fr,k):
     im=Image.fromarray(a.clip(0,255).astype(np.uint8)).convert("RGBA")
     if vis>0.02:
         lay=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(lay)
-        d.text((540,1172),"15-Day Crash Course",font=MED(42),fill=(70,76,96,int(255*vis)),anchor="mm")
+        f1=MED(42); f2=ANTON(56); s1="15-Day Crash Course"; s2="SO, JOIN NOW!"
+        w1=d.textlength(s1,font=f1); w2=d.textlength(s2,font=f2); gap=56; x0=540-(w1+gap+w2)/2
+        d.text((x0,1172),s1,font=f1,fill=(70,76,96,int(255*vis)),anchor="lm")
+        d.line((x0+w1+gap/2,1148,x0+w1+gap/2,1196),fill=(70,76,96,int(255*vis)),width=3)
+        d.text((x0+w1+gap,1170),s2,font=f2,fill=MAG+(int(255*vis),),anchor="lm")
         im.alpha_composite(lay)
     # extra chip below JOIN NOW once the card has settled
     q=(k-(END0+30))/FPS
@@ -95,7 +99,7 @@ def patch_end(fr,k):
 
 ONLY=sys.argv[1] if len(sys.argv)>1 else None
 enc=None if ONLY else subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r","30","-i","-","-c:v","libx264","-crf","12","-preset","medium","-pix_fmt","yuv420p","newtail.mp4"],stdin=subprocess.PIPE)
-base=next(read_frames(FREEZE,1))
+base=next(read_frames(FREEZE,1)); PREV=next(read_frames(1797,1))
 outs=[]
 for j in range(NB):
     f=seg_b(base,j)
@@ -104,6 +108,8 @@ for j in range(NB):
 last=None
 for i,f in enumerate(read_frames(END0,END1-END0)):
     g=patch_end(f,END0+i); last=g
+    if i<8:
+        x=eo((i+1)/8); g=Image.blend(PREV,g,x)
     if ONLY and i in (10,30,50,66): g.save(f"pc_{i}.png")
     if enc: enc.stdin.write(g.tobytes())
 for _ in range(HOLD):
